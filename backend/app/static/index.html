@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Port Monitor - Porto de Rio Grande</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- CSS stylesheet -->
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar / Navigation -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i data-lucide="anchor"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>Port Monitor</h1>
+                    <span>Complexo Portuário de Rio Grande</span>
+                </div>
+            </div>
+            
+            <div class="system-status">
+                <div class="status-indicator">
+                    <span class="pulse-dot" id="status-dot"></span>
+                    <span id="status-text">Carregando...</span>
+                </div>
+                <div class="divider"></div>
+                <div class="sync-info">
+                    <span id="last-sync-time">Última leitura: N/A</span>
+                </div>
+                <button class="btn btn-primary" id="btn-sync" title="Forçar Sincronização Automática">
+                    <i data-lucide="refresh-cw" id="sync-icon"></i>
+                    <span>Sincronizar</span>
+                </button>
+                <button class="btn btn-secondary" id="btn-settings" title="Configurações e Upload de Relatórios">
+                    <i data-lucide="settings"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dashboard Statistics Grid -->
+        <section class="stats-grid">
+            <div class="stat-card" id="card-esperados">
+                <div class="stat-icon icon-blue"><i data-lucide="calendar"></i></div>
+                <div class="stat-info">
+                    <span class="stat-label">Esperados</span>
+                    <h2 class="stat-value" id="val-esperados">-</h2>
+                </div>
+            </div>
+            <div class="stat-card" id="card-fundeados">
+                <div class="stat-icon icon-orange"><i data-lucide="compass"></i></div>
+                <div class="stat-info">
+                    <span class="stat-label">Fundeados</span>
+                    <h2 class="stat-value" id="val-fundeados">-</h2>
+                </div>
+            </div>
+            <div class="stat-card" id="card-operando">
+                <div class="stat-icon icon-green"><i data-lucide="activity"></i></div>
+                <div class="stat-info">
+                    <span class="stat-label">Operando</span>
+                    <h2 class="stat-value" id="val-operando">-</h2>
+                </div>
+            </div>
+            <div class="stat-card" id="card-saidos">
+                <div class="stat-icon icon-rose"><i data-lucide="log-out"></i></div>
+                <div class="stat-info">
+                    <span class="stat-label">Saídos Hoje</span>
+                    <h2 class="stat-value" id="val-saidos">-</h2>
+                </div>
+            </div>
+            <div class="stat-card" id="card-espera-media">
+                <div class="stat-icon icon-indigo"><i data-lucide="clock"></i></div>
+                <div class="stat-info">
+                    <span class="stat-label">Tempo Médio de Espera</span>
+                    <h2 class="stat-value" id="val-espera-media">-</h2>
+                    <span class="stat-sub">Fila para atracação</span>
+                </div>
+            </div>
+            <div class="stat-card" id="card-operacao-media">
+                <div class="stat-icon icon-teal"><i data-lucide="timer"></i></div>
+                <div class="stat-info">
+                    <span class="stat-label">Tempo Médio de Operação</span>
+                    <h2 class="stat-value" id="val-operacao-media">-</h2>
+                    <span class="stat-sub">Tempo no berço</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filters and Search Bar -->
+        <section class="filters-bar">
+            <div class="search-box">
+                <i data-lucide="search"></i>
+                <input type="text" id="search-input" placeholder="Pesquisar por nome ou IMO do navio...">
+            </div>
+            
+            <div class="filters-group">
+                <div class="select-wrapper">
+                    <select id="filter-agency">
+                        <option value="">Todas Agências</option>
+                    </select>
+                </div>
+                <div class="select-wrapper">
+                    <select id="filter-terminal">
+                        <option value="">Todos Terminais</option>
+                    </select>
+                </div>
+                <div class="select-wrapper">
+                    <select id="filter-type">
+                        <option value="">Todos os Tipos</option>
+                    </select>
+                </div>
+                <button class="btn btn-secondary" id="btn-clear-filters" title="Limpar Filtros">
+                    <i data-lucide="filter-x"></i>
+                    <span>Limpar</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 4-Column Board Layout -->
+        <main class="board-layout">
+            <!-- 1. Esperados -->
+            <div class="board-column col-esperados" id="col-esperados-wrapper">
+                <div class="column-header">
+                    <div class="column-title">
+                        <span class="badge badge-blue"></span>
+                        <h3>Esperados</h3>
+                    </div>
+                    <span class="column-count" id="count-esperados">0</span>
+                </div>
+                <div class="column-cards" id="list-esperados">
+                    <!-- Cards will be populated dynamically -->
+                </div>
+            </div>
+
+            <!-- 2. Fundeados -->
+            <div class="board-column col-fundeados" id="col-fundeados-wrapper">
+                <div class="column-header">
+                    <div class="column-title">
+                        <span class="badge badge-orange"></span>
+                        <h3>Fundeados</h3>
+                    </div>
+                    <span class="column-count" id="count-fundeados">0</span>
+                </div>
+                <div class="column-cards" id="list-fundeados">
+                    <!-- Cards will be populated dynamically -->
+                </div>
+            </div>
+
+            <!-- 3. Operando -->
+            <div class="board-column col-operando" id="col-operando-wrapper">
+                <div class="column-header">
+                    <div class="column-title">
+                        <span class="badge badge-green"></span>
+                        <h3>Operando</h3>
+                    </div>
+                    <span class="column-count" id="count-operando">0</span>
+                </div>
+                <div class="column-cards" id="list-operando">
+                    <!-- Cards will be populated dynamically -->
+                </div>
+            </div>
+
+            <!-- 4. Saídos -->
+            <div class="board-column col-saidos" id="col-saidos-wrapper">
+                <div class="column-header">
+                    <div class="column-title">
+                        <span class="badge badge-rose"></span>
+                        <h3>Saídos</h3>
+                    </div>
+                    <span class="column-count" id="count-saidos">0</span>
+                </div>
+                <div class="column-cards" id="list-saidos">
+                    <!-- Cards will be populated dynamically -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL 1: Ship Detail Timeline -->
+    <div class="modal" id="modal-detail">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-header-title">
+                    <i data-lucide="ship" class="header-icon"></i>
+                    <div>
+                        <h2 id="modal-ship-name">MOCK VESSEL</h2>
+                        <span id="modal-ship-imo">IMO: 1234567</span>
+                    </div>
+                </div>
+                <button class="modal-close" onclick="closeModal('modal-detail')">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="ship-details-grid">
+                    <div class="detail-item">
+                        <span class="detail-label">Situação Atual</span>
+                        <span class="detail-value text-accent" id="modal-ship-status">Esperado</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Agência Marítima</span>
+                        <span class="detail-value" id="modal-ship-agency">Wilson Sons</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Terminal</span>
+                        <span class="detail-value" id="modal-ship-terminal">Tecon RG</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Berço</span>
+                        <span class="detail-value" id="modal-ship-berth">Berço 1</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Tipo de Embarcação</span>
+                        <span class="detail-value" id="modal-ship-type">Porta-Contêiner</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Operação</span>
+                        <span class="detail-value" id="modal-ship-op">Carga/Descarga</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">ETA (Previsão de Chegada)</span>
+                        <span class="detail-value" id="modal-ship-eta">N/A</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">ATA (Chegada Real / Atracação)</span>
+                        <span class="detail-value" id="modal-ship-ata">N/A</span>
+                    </div>
+                    <div class="detail-item" id="modal-ship-atd-wrapper">
+                        <span class="detail-label">ATD (Saída Real)</span>
+                        <span class="detail-value" id="modal-ship-atd">N/A</span>
+                    </div>
+                </div>
+
+                <div class="timeline-section">
+                    <h3>Histórico de Eventos (Linha do Tempo)</h3>
+                    <div class="timeline" id="ship-timeline">
+                        <!-- Timeline entries loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Settings and Upload -->
+    <div class="modal" id="modal-settings">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-header-title">
+                    <i data-lucide="sliders" class="header-icon"></i>
+                    <div>
+                        <h2>Configurações do Monitor</h2>
+                        <span>Configurar raspagem automática e importações</span>
+                    </div>
+                </div>
+                <button class="modal-close" onclick="closeModal('modal-settings')">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Sync settings -->
+                <div class="settings-card">
+                    <h3>Frequência de Leitura</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="setting-interval">Intervalo de atualização (minutos):</label>
+                            <input type="number" id="setting-interval" min="5" max="1440" value="30">
+                        </div>
+                        <div class="form-group">
+                            <label>Modo de Funcionamento:</label>
+                            <div class="toggle-container">
+                                <label class="switch">
+                                    <input type="checkbox" id="setting-mock-mode" checked>
+                                    <span class="slider round"></span>
+                                </label>
+                                <span class="toggle-label">Gerador Simulado Ativo</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" id="btn-save-settings">Salvar Configurações</button>
+                </div>
+
+                <!-- File Import Zone -->
+                <div class="settings-card">
+                    <h3>Importação Manual de Relatório</h3>
+                    <p class="section-help">Baixe o lineup em PDF/Excel do Cais Virtual, converta/salve em Excel ou CSV e faça o upload abaixo para extração automática e atualização de dados.</p>
+                    
+                    <div class="upload-zone" id="drop-zone">
+                        <i data-lucide="upload-cloud"></i>
+                        <h4>Arraste e solte o arquivo aqui</h4>
+                        <span>ou clique para selecionar</span>
+                        <input type="file" id="file-input" accept=".csv, .xlsx, .xls" style="display: none;">
+                        <div class="file-info" id="selected-file-info" style="display: none;">
+                            <span class="filename" id="filename-text"></span>
+                            <button class="btn btn-secondary btn-sm" id="btn-clear-file">Remover</button>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-primary w-100" id="btn-upload-file" disabled>
+                        <i data-lucide="file-text"></i>
+                        <span>Processar e Importar Planilha</span>
+                    </button>
+                </div>
+
+                <!-- Scraper LogsConsole -->
+                <div class="settings-card">
+                    <h3>Logs de Sincronização</h3>
+                    <div class="log-console" id="log-console">
+                        <!-- Dynamic logs filled here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script JS -->
+    <script src="/static/app.js"></script>
+</body>
+</html>
